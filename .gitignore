@@ -1,0 +1,6 @@
+/atm
+/atm.exe
+*.o
+/accounts.txt
+/accounts.tmp
+*.obj
