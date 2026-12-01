@@ -2,15 +2,15 @@ Bank ATM
 Сommand line program written in C that manages bank accounts and simulates deposits and withdrawals in AZN and saves accounts to a text file so they can be opened again after the program closes.
 
 Build and run 
-I built and launched program on Windows using Microsoft C compiler included with Visual Studio.
-Open Developer PowerShell for Visual Studio
-Go to the project folder containing main.c, accounts.c, and storage.c
-Compile project and start the program
-
-cl /nologo /std:c11 /W4 /D_CRT_SECURE_NO_WARNINGS main.c accounts.c storage.c /Fe:atm.exe
-.\atm.exe
-
-After the first build, you can open regular PowerShell in the same folder and run .\atm.exe. Rebuild executable after editing .c or .h file.
+Open PowerShell in project folder.
+1) Check that PowerShell can find GCC
+   gcc --version
+2) Compile the three source files into one executable
+   gcc -std=c11 -Wall -Wextra -Wpedantic main.c accounts.c storage.c -o atm.exe
+3) Start the program
+   .\atm.exe
+   
+After the first build, run .\atm.exe whenever want to open ATM.
 
 Using ATM
 Enter a number at choice prompt.
