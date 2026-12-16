@@ -150,4 +150,24 @@ int appendAccount(AccountList *list, Account account) {
     list->count++;
     return 1;
 }
+void removeAccount(AccountList *list, int index) {
+    for (int i = index + 1; i < list->count; i++) {
+        list->items[i - 1] = list->items[i];
+    }
+    list->count--;
+}
+//bubble sort swap neighbour acсs keeping 6 fields together
+void sortAccounts(AccountList *list, Field field) {
+    for (int end = list->count - 1; end > 0; end--) {
+        for (int i = 0; i < end; i++) {
+            if (compareField(&list->items[i], &list->items[i + 1], field) > 0) {
+                Account temp = list->items[i];
+                list->items[i] = list->items[i + 1];
+                list->items[i + 1] = temp;
+            }
+        }
+    }
+}
+
+
 
