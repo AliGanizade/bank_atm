@@ -56,6 +56,21 @@ static void display(const Account *a) {
            a->holder.last, typeName(a->type), a->balance / 100, a->balance % 100,
            a->branch, statusName(a->status));
 }
+static int chooseField(Field first) {
+    for (Field f = first; f < FIELD_COUNT; f++) {
+        printf("%d. %s\n", (int)f + 1, fieldNames[f]);
+    }
+    int selection = choice("Field", first + 1, FIELD_COUNT);
+    return selection - 1;
+}
+static int selectAccount(AccountList *list) {
+    int id = choice("Account ID", 1, INT_MAX);
+    int index = findAccount(list, id);
+    if (index == -1 && id != -1) {
+        printf("Account not found.\n");
+    }
+    return index;
+}
 static void createAccount(AccountList *list) {
     Account a = {0};
     if (!inputField(&a, ID)) {
@@ -80,16 +95,150 @@ static void createAccount(AccountList *list) {
         list->count--;
     }
 }
+static void editAccount(AccountList *list, Account *a) {
+    display(a);
+    int field = chooseField(FIRST);
+    Account original = *a;
+    if (field < 0 || !inputField(a, (Field)field)) {
+        return;
+    }
+    if (saveAccounts(list)) {
+        printf("Account updated.\n");
+    } else {
+        *a = original;
+    }
+}
+static void deleteAccount(AccountList *list, int index) {
+    Account *a = &list->items[index];
+    display(a);
+    if (choice("Delete this account? 1 yes, 0 cancel", 0, 1) != 1) {
+        return;
+    }
+    Account original = *a;
+    removeAccount(list, index);
+    if (saveAccounts(list)) {
+        printf("Account deleted.\n");
+    } else {
+        for (int i = list->count; i > index; i--) {
+            list->items[i] = list->items[i - 1];
+        }
+        *a = original;
+        list->count++;
+    }
+}
+typedef enum { EQUAL, LESS, GREATER, AT_MOST, AT_LEAST } Relation;
+typedef struct {
+    Account values;
+    int selected[FIELD_COUNT];
+    Relation balanceRule;
+} Filter;
+static int matches(const Account *a, const Filter *filter) {
+    for (Field f = ID; f < FIELD_COUNT; f++) {
+        if (!filter->selected[f]) {
+            continue;
+        }
+        int difference = compareField(a, &filter->values, f);
+        if (f != BALANCE || filter->balanceRule == EQUAL) {
+            if (difference != 0) {
+                return 0;
+            }
+        } else if (filter->balanceRule == LESS && difference >= 0) {
+            return 0;
+        } else if (filter->balanceRule == GREATER && difference <= 0) {
+            return 0;
+        } else if (filter->balanceRule == AT_MOST && difference > 0) {
+            return 0;
+        } else if (filter->balanceRule == AT_LEAST && difference < 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+static void searchAccounts(AccountList *list) {
+    Filter filter = {0};
+    char line[INPUT_SIZE];
+    printf("Press Enter to skip any field. Blank filters show all accounts.\n");
+    for (Field f = ID; f < FIELD_COUNT; f++) {
+        while (1) {
+            if (!readLine(prompts[f], line)) {
+                return;
+            }
+            if (*line == '\0') {
+                break;
+            }
+            if (setField(&filter.values, f, line)) {
+                filter.selected[f] = 1;
+                break;
+            }
+            printf("Invalid %s. Try again.\n", fieldNames[f]);
+        }
+        if (f == BALANCE && filter.selected[f]) {
+            int rule = choice("Balance comparison (0 =, 1 <, 2 >, 3 <=, 4 >=)", 0, 4);
+            if (rule < 0) {
+                return;
+            }
+            filter.balanceRule = (Relation)rule;
+        }
+    }
+    int found = 0;
+    for (int i = 0; i < list->count; i++) {
+        if (matches(&list->items[i], &filter)) {
+            display(&list->items[i]);
+            found++;
+        }
+    }
+    printf("Matches: %d\n", found);
+    if (found == 0) {
+        return;
+    }
+    int action = choice("0 Back, 1 Edit a result, 2 Delete a result", 0, 2);
+    if (action <= 0) {
+        return;
+    }
+    int index = selectAccount(list);
+    if (index == -1) {
+        return;
+    }
+    Account *a = &list->items[index];
+    if (!matches(a, &filter)) {
+        printf("That ID is outside the search results.\n");
+    } else if (action == 1) {
+        editAccount(list, a);
+    } else {
+        deleteAccount(list, index);
+    }
+}
 static void menu(AccountList *list) {
-    while (1) {
-        printf("\n1 Create   2 Count   0 Exit\n");
-        int action = choice("Choice", 0, 2);
+    while (!feof(stdin) && !ferror(stdin)) {
+        printf("\n--- Bank ATM ---\n1 Create     2 Search     3 Edit     4 Delete\n"
+               "5 Sort       6 Count      0 Exit\n");
+        int action = choice("Choice", 0, 6);
         if (action <= 0) {
             return;
         }
         if (action == 1) {
             createAccount(list);
-        } else {
+        } else if (action == 2) {
+            searchAccounts(list);
+        } else if (action == 3 || action == 4) {
+            int index = selectAccount(list);
+            if (index >= 0) {
+                Account *a = &list->items[index];
+                if (action == 3) {
+                    editAccount(list, a);
+                } else {
+                    deleteAccount(list, index);
+                }
+            }
+        } else if (action == 5) {
+            int field = chooseField(ID);
+            if (field >= 0) {
+                sortAccounts(list, (Field)field);
+                for (int i = 0; i < list->count; i++) {
+                    display(&list->items[i]);
+                }
+            }
+        } else if (action == 6) {
             printf("Total accounts: %d\n", list->count);
         }
     }
@@ -124,3 +273,5 @@ int main(int argc, char *argv[]) {
     free(list.items);
     return result;
 }
+
+
