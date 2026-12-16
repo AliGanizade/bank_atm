@@ -208,11 +208,50 @@ void searchAccounts(AccountList *list) {
         deleteAccount(list, index);
     }
 }
+void transaction(AccountList *list, int withdraw) {
+    int index = selectAccount(list);
+    if (index == -1) {
+        return;
+    }
+    Account *a = &list->items[index];
+    if (a->status == BLOCKED) {
+        printf("Account is blocked.\n");
+        return;
+    }
+    Account amount = {0};
+    char line[INPUT_SIZE];
+    if (!readLine("Amount in AZN", line)) {
+        return;
+    }
+    if (!setField(&amount, BALANCE, line) || amount.balance == 0) {
+        printf("Enter a positive amount with at most two decimal places.\n");
+        return;
+    }
+    if (withdraw && amount.balance > a->balance) {
+        printf("Insufficient funds.\n");
+        return;
+    }
+    if (!withdraw && amount.balance > INT_MAX - a->balance) {
+        printf("Balance limit exceeded.\n");
+        return;
+    }
+    int previous = a->balance;
+    if (withdraw) {
+        a->balance -= amount.balance;
+    } else {
+        a->balance += amount.balance;
+    }
+    if (saveAccounts(list)) {
+        display(a);
+    } else {
+        a->balance = previous;
+    }
+}
 void menu(AccountList *list) {
     while (!feof(stdin) && !ferror(stdin)) {
         printf("\n--- Bank ATM ---\n1 Create     2 Search     3 Edit     4 Delete\n"
-               "5 Sort       6 Count      0 Exit\n");
-        int action = choice("Choice", 0, 6);
+               "5 Sort       6 Count      7 Deposit  8 Withdraw     0 Exit\n");
+        int action = choice("Choice", 0, 8);
         if (action <= 0) {
             return;
         }
@@ -240,6 +279,8 @@ void menu(AccountList *list) {
             }
         } else if (action == 6) {
             printf("Total accounts: %d\n", list->count);
+        } else {
+            transaction(list, action == 8);
         }
     }
 }
