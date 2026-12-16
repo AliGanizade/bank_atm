@@ -5,11 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 #define INPUT_SIZE 256
-static const char prompts[FIELD_COUNT][32] = {
+const char prompts[FIELD_COUNT][32] = {
     "ID (positive integer)", "First name", "Last name", "Type (checking/savings)",
     "Balance in AZN", "Branch", "Status (active/blocked)"
 };
-static int readLine(const char *prompt, char *line) {
+int readLine(const char *prompt, char *line) {
     while (1) {
         printf("%s: ", prompt);
         fflush(stdout);
@@ -30,7 +30,7 @@ static int readLine(const char *prompt, char *line) {
         printf("Input too long. Try again.\n");
     }
 }
-static int choice(const char *prompt, int low, int high) {
+int choice(const char *prompt, int low, int high) {
     char line[INPUT_SIZE];
     int value;
     while (readLine(prompt, line)) {
@@ -41,7 +41,7 @@ static int choice(const char *prompt, int low, int high) {
     }
     return -1;
 }
-static int inputField(Account *account, Field field) {
+int inputField(Account *account, Field field) {
     char line[INPUT_SIZE];
     while (readLine(prompts[field], line)) {
         if (setField(account, field, line)) {
@@ -51,19 +51,19 @@ static int inputField(Account *account, Field field) {
     }
     return 0;
 }
-static void display(const Account *a) {
+void display(const Account *a) {
     printf("#%d | %s %s | %s | %d.%02d AZN | %s | %s\n", a->id, a->holder.first,
            a->holder.last, typeName(a->type), a->balance / 100, a->balance % 100,
            a->branch, statusName(a->status));
 }
-static int chooseField(Field first) {
+int chooseField(Field first) {
     for (Field f = first; f < FIELD_COUNT; f++) {
         printf("%d. %s\n", (int)f + 1, fieldNames[f]);
     }
     int selection = choice("Field", first + 1, FIELD_COUNT);
     return selection - 1;
 }
-static int selectAccount(AccountList *list) {
+int selectAccount(AccountList *list) {
     int id = choice("Account ID", 1, INT_MAX);
     int index = findAccount(list, id);
     if (index == -1 && id != -1) {
@@ -71,7 +71,7 @@ static int selectAccount(AccountList *list) {
     }
     return index;
 }
-static void createAccount(AccountList *list) {
+void createAccount(AccountList *list) {
     Account a = {0};
     if (!inputField(&a, ID)) {
         return;
@@ -95,7 +95,7 @@ static void createAccount(AccountList *list) {
         list->count--;
     }
 }
-static void editAccount(AccountList *list, Account *a) {
+void editAccount(AccountList *list, Account *a) {
     display(a);
     int field = chooseField(FIRST);
     Account original = *a;
@@ -108,7 +108,7 @@ static void editAccount(AccountList *list, Account *a) {
         *a = original;
     }
 }
-static void deleteAccount(AccountList *list, int index) {
+void deleteAccount(AccountList *list, int index) {
     Account *a = &list->items[index];
     display(a);
     if (choice("Delete this account? 1 yes, 0 cancel", 0, 1) != 1) {
@@ -132,7 +132,7 @@ typedef struct {
     int selected[FIELD_COUNT];
     Relation balanceRule;
 } Filter;
-static int matches(const Account *a, const Filter *filter) {
+int matches(const Account *a, const Filter *filter) {
     for (Field f = ID; f < FIELD_COUNT; f++) {
         if (!filter->selected[f]) {
             continue;
@@ -154,7 +154,7 @@ static int matches(const Account *a, const Filter *filter) {
     }
     return 1;
 }
-static void searchAccounts(AccountList *list) {
+void searchAccounts(AccountList *list) {
     Filter filter = {0};
     char line[INPUT_SIZE];
     printf("Press Enter to skip any field. Blank filters show all accounts.\n");
@@ -208,7 +208,7 @@ static void searchAccounts(AccountList *list) {
         deleteAccount(list, index);
     }
 }
-static void menu(AccountList *list) {
+void menu(AccountList *list) {
     while (!feof(stdin) && !ferror(stdin)) {
         printf("\n--- Bank ATM ---\n1 Create     2 Search     3 Edit     4 Delete\n"
                "5 Sort       6 Count      0 Exit\n");
@@ -273,5 +273,3 @@ int main(int argc, char *argv[]) {
     free(list.items);
     return result;
 }
-
-
